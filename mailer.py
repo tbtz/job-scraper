@@ -1,16 +1,15 @@
 import os
-import smtplib
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 
-SMTP_HOST = "smtp.office365.com"
-SMTP_PORT = 587
+import requests
+
+RESEND_API_URL = "https://api.resend.com/emails"
+DEFAULT_FROM = "Job Scraper <onboarding@resend.dev>"
 
 
 def send_jobs_mail(jobs_by_keyword):
-    smtp_user = os.environ["SMTP_USER"]
-    smtp_pass = os.environ["SMTP_PASS"]
-    mail_to = os.environ.get("MAIL_TO", smtp_user)
+    api_key = os.environ["RESEND_API_KEY"]
+    mail_to = os.environ["MAIL_TO"]
+    mail_from = os.environ.get("MAIL_FROM", DEFAULT_FROM)
 
     total = sum(len(v) for v in jobs_by_keyword.values())
     subject = f"{total} neue Jobs gefunden ({', '.join(jobs_by_keyword.keys())})"
@@ -25,13 +24,15 @@ def send_jobs_mail(jobs_by_keyword):
             lines.append(f"  {job.link}")
     body = "\n".join(lines)
 
-    msg = MIMEMultipart()
-    msg["From"] = smtp_user
-    msg["To"] = mail_to
-    msg["Subject"] = subject
-    msg.attach(MIMEText(body, "plain", "utf-8"))
-
-    with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
-        server.starttls()
-        server.login(smtp_user, smtp_pass)
-        server.sendmail(smtp_user, mail_to, msg.as_string())
+    resp = requests.post(
+        RESEND_API_URL,
+        headers={"Authorization": f"Bearer {api_key}"},
+        json={
+            "from": mail_from,
+            "to": [mail_to],
+            "subject": subject,
+            "text": body,
+        },
+        timeout=15,
+    )
+    resp.raise_for_status()

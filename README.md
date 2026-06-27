@@ -14,9 +14,9 @@ pip install -r requirements.txt
 
 ## Benötigte Umgebungsvariablen
 
-- `SMTP_USER` — Outlook-Adresse (Absender & Login)
-- `SMTP_PASS` — App-Passwort für den Outlook-Account
-- `MAIL_TO` — Empfänger-Adresse (optional, Default = `SMTP_USER`)
+- `RESEND_API_KEY` — API-Key von resend.com
+- `MAIL_TO` — Empfänger-Adresse
+- `MAIL_FROM` — Absenderadresse (optional, Default = `onboarding@resend.dev`)
 
 ## Ausführen
 
