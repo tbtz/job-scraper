@@ -17,6 +17,15 @@
   var settingsFadeTimer = null;
   var wakeLock = null;
 
+  var DOUBLE_TAP_MS = 300;
+  var SEEK_SECONDS = 10;
+  var lastTapTime = 0;
+  var lastTapZone = null;
+  var singleTapTimer = null;
+  var seekLeftIndicator = document.getElementById("seekLeftIndicator");
+  var seekRightIndicator = document.getElementById("seekRightIndicator");
+  var seekFadeTimers = { left: null, right: null };
+
   function extractVideoId(raw) {
     var input = (raw || "").trim();
     if (!input) return null;
@@ -62,11 +71,13 @@
     var h = stage.clientHeight;
     var pw, ph;
     if (w / h > VIDEO_RATIO) {
-      pw = w;
-      ph = w / VIDEO_RATIO;
-    } else {
+      // Screen wider than the video: fit by height, bars left/right.
       ph = h;
       pw = h * VIDEO_RATIO;
+    } else {
+      // Screen taller/narrower than the video: fit by width, bars top/bottom.
+      pw = w;
+      ph = w / VIDEO_RATIO;
     }
     playerWrap.style.width = pw + "px";
     playerWrap.style.height = ph + "px";
@@ -101,6 +112,47 @@
     } else {
       player.playVideo();
     }
+  }
+
+  function showSeekIndicator(zone) {
+    var el = zone === "left" ? seekLeftIndicator : seekRightIndicator;
+    el.classList.add("visible");
+    if (seekFadeTimers[zone]) clearTimeout(seekFadeTimers[zone]);
+    seekFadeTimers[zone] = setTimeout(function () {
+      el.classList.remove("visible");
+    }, 500);
+  }
+
+  function seek(zone) {
+    if (!player || typeof player.getCurrentTime !== "function") return;
+    var delta = zone === "right" ? SEEK_SECONDS : -SEEK_SECONDS;
+    var duration = player.getDuration ? player.getDuration() : 0;
+    var target = player.getCurrentTime() + delta;
+    if (target < 0) target = 0;
+    if (duration && target > duration) target = duration;
+    player.seekTo(target, true);
+    showSeekIndicator(zone);
+  }
+
+  function handleTap(zone) {
+    var now = Date.now();
+    if (zone === lastTapZone && now - lastTapTime < DOUBLE_TAP_MS) {
+      if (singleTapTimer) {
+        clearTimeout(singleTapTimer);
+        singleTapTimer = null;
+      }
+      lastTapTime = 0;
+      lastTapZone = null;
+      seek(zone);
+      return;
+    }
+    lastTapTime = now;
+    lastTapZone = zone;
+    singleTapTimer = setTimeout(function () {
+      togglePlayPause();
+      flashSettingsButton();
+      singleTapTimer = null;
+    }, DOUBLE_TAP_MS);
   }
 
   function requestWakeLock() {
@@ -190,9 +242,11 @@
     showSetup(current ? "https://youtu.be/" + current : "");
   });
 
-  tapCatcher.addEventListener("click", function () {
-    togglePlayPause();
-    flashSettingsButton();
+  tapCatcher.addEventListener("click", function (e) {
+    var rect = tapCatcher.getBoundingClientRect();
+    var x = e.clientX - rect.left;
+    var zone = x < rect.width / 2 ? "left" : "right";
+    handleTap(zone);
   });
 
   window.addEventListener("resize", sizePlayer);

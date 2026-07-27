@@ -1,4 +1,4 @@
-var CACHE_NAME = "exercise-pwa-v1";
+var CACHE_NAME = "exercise-pwa-v2";
 var SHELL_FILES = [
   "./",
   "./index.html",
