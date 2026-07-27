@@ -28,8 +28,12 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Prepare site (exclude repo-only docs)
+        run: |
+          mkdir -p _site
+          rsync -a --exclude='README.md' facial-exercise-pwa/ _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: facial-exercise-pwa
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
