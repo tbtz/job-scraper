@@ -2,7 +2,7 @@ name: Deploy facial-exercise-pwa to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/facial-exercise-video-pwa-s2on42]
     paths:
       - "facial-exercise-pwa/**"
       - ".github/workflows/deploy-pwa.yml"
