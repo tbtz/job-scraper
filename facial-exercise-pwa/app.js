@@ -70,7 +70,8 @@
     var w = stage.clientWidth;
     var h = stage.clientHeight;
     var pw, ph;
-    if (w / h > VIDEO_RATIO) {
+    var barsOnSides = w / h > VIDEO_RATIO;
+    if (barsOnSides) {
       // Screen wider than the video: fit by height, bars left/right.
       ph = h;
       pw = h * VIDEO_RATIO;
@@ -81,6 +82,18 @@
     }
     playerWrap.style.width = pw + "px";
     playerWrap.style.height = ph + "px";
+    playerWrap.style.top = "50%";
+    if (barsOnSides) {
+      // Landscape with side bars: push video to the right edge so the
+      // left-side black bar is free for a PiP window to sit over.
+      playerWrap.style.left = "auto";
+      playerWrap.style.right = "0";
+      playerWrap.style.transform = "translateY(-50%)";
+    } else {
+      playerWrap.style.left = "50%";
+      playerWrap.style.right = "auto";
+      playerWrap.style.transform = "translate(-50%, -50%)";
+    }
   }
 
   function showSetup(prefill) {
